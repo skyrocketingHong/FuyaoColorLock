@@ -1,55 +1,59 @@
-# Native display mode implementation
+<p align="center">English · <a href="PRIVATE_DISPLAY_API_ZH.md">简体中文</a></p>
 
-[简体中文](PRIVATE_DISPLAY_API_ZH.md)
+# Native Display Mode Implementation
 
-Reviewed on 2026-10-29. This record distinguishes static binary evidence, read-only runtime checks and untested physical writes.
+Reviewed on 2026-10-29. This note keeps static binary evidence, read-only runtime probes, and untested physical writes clearly separated.
 
-## Evidence
+## Background and Static Evidence
 
-The public [BetterDisplay CLI](https://raw.githubusercontent.com/waydabber/betterdisplaycli/main/betterdisplaycli.swift) sends JSON requests through DistributedNotificationCenter. The [official command reference](https://github.com/waydabber/BetterDisplay/wiki/Integration-features%2C-CLI) exposes `connectionMode`, but the underlying implementation is in the main application. FuyaoColorLock's original `cff69aa` integration invoked that application; removing the dependency did not supply a replacement writer.
+The public [BetterDisplay CLI](https://raw.githubusercontent.com/waydabber/betterdisplaycli/main/betterdisplaycli.swift) sends JSON over `DistributedNotificationCenter`. Its [CLI docs](https://github.com/waydabber/BetterDisplay/wiki/Integration-features%2C-CLI) expose `connectionMode`, while the actual switching runs inside the main BetterDisplay app. FuyaoColorLock's initial commit (`cff69aa`) talked to BetterDisplay the same way; when that dependency was removed, no native writer was added to replace it.
 
-Static analysis used the official [BetterDisplay 5.1.1 release](https://github.com/waydabber/BetterDisplay/releases/tag/v5.1.1), published on 2026-10-06. Its DMG SHA-256 is `533ce08c91a02e0fdca2bc0e461404968ab18d32bbd9fd3314218e1a8d51c1de`; the extracted main binary is `682befb88bb5f199cb2568a4aa91ffc683c7e4141216eba72418a52512e0204e`. No application was installed or launched.
+Static inspection looked at the official [BetterDisplay 5.1.1 release](https://github.com/waydabber/BetterDisplay/releases/tag/v5.1.1) (published 2026-10-06; DMG SHA-256 `533ce08c91a02e0fdca2bc0e461404968ab18d32bbd9fd3314218e1a8d51c1de`, extracted main binary SHA-256 `682befb88bb5f199cb2568a4aa91ffc683c7e4141216eba72418a52512e0204e`). BetterDisplay was neither installed nor launched.
 
 | ARM64 call site | Operation |
 | --- | --- |
 | `0x100a89db8` | `+[CADisplay displays]` |
-| `0x100a89ed8` | `displayId`, matched to the CG display ID |
+| `0x100a89ed8` | `displayId`, matched to the CoreGraphics display ID |
 | `0x100a8953c` | `availableModes` |
-| `0x100a8b2c0` | `CADisplayMode.internalRepresentation`, a 64-bit mode ID |
-| `0x100a8b304` | `setCurrentMode:`, passing a native mode object |
+| `0x100a8b2c0` | `CADisplayMode.internalRepresentation` (64-bit mode ID) |
+| `0x100a8b304` | `setCurrentMode:`, passed a native mode object |
 
-This QuartzCore route disproves the earlier conclusion that no direct mode-setting channel was available. Excluding CGS, SLS and IOConnect paths was insufficient.
+Finding this QuartzCore path overturned an earlier assumption that macOS had no direct native mode-setting API—checking only CGS, SLS, and IOConnect had missed `CADisplay`.
 
-## Runtime cross-check
+## Read-Only Runtime Check
 
-Read-only probes checked method encodings and called getters on three external displays. `setCurrentMode:` has encoding `v24@0:8@16` and returns no success value. Mode IDs, width, height and bit depth return unsigned 64-bit integers; refresh rate returns Double; color fields return objects; VRR and virtual flags return Bool.
+Read-only probes inspected method encodings and called getters on three external displays:
 
-The native lists contained 197, 295 and 438 modes. Restricting to the same resolution, exact refresh rate, HDR and VRR states left 6, 5 and 6 compatible modes. The getters and available setter ABI were readable; the setter was never invoked. No display identifier, serial number or raw EDID is included here.
+- `setCurrentMode:` encodes as `v24@0:8@16` and has no return value.
+- Mode ID, width, height, and bit depth return `UInt64`; refresh rate returns `Double`; color fields return objects; VRR and virtual flags return `Bool`.
+- Across the three displays, `availableModes` returned 197, 295, and 438 modes. Filtering to exact current resolution, refresh rate, HDR, and VRR left 6, 5, and 6 compatible modes.
 
-## Cached mode refresh
+Getters were read and the setter ABI was verified, without invoking the setter. No display names, serial numbers, or raw EDIDs are recorded here.
 
-Further static inspection on 2026-10-29 found that BetterDisplay explicitly calls `-[CADisplay update]` before reading modes or preparing a write. These are fixed call sites in the same 5.1.1 ARM64 binary:
+## Refreshing the CADisplay Cache
 
-| `update` call site | Subsequent operation on the same display object |
+A follow-up static check on 2026-10-29 showed that BetterDisplay calls `-[CADisplay update]` before reading modes or preparing a write (same 5.1.1 ARM64 binary):
+
+| `update` call site | Subsequent call on the same display object |
 | --- | --- |
-| `0x100a89530` | `availableModes` at `0x100a8953c`, then `currentMode` at `0x100a897b8` |
-| `0x100da53ec` | `currentMode` at `0x100da5410` |
-| `0x100a889bc` | Mode-setting helper at `0x100a889cc` |
+| `0x100a89530` | `availableModes` (`0x100a8953c`), then `currentMode` (`0x100a897b8`) |
+| `0x100da53ec` | `currentMode` (`0x100da5410`) |
+| `0x100a889bc` | Mode-setting helper (`0x100a889cc`) |
 
-The selector stub at `0x100ed3020` resolves to `update`; its local runtime encoding is `v16@0:8`. BetterDisplay also registers a CoreGraphics reconfiguration callback, so it does not rely on notifications alone to keep getter results fresh.
+Selector stub `0x100ed3020` resolves to `update` (local runtime encoding `v16@0:8`). BetterDisplay also hooks CoreGraphics display reconfiguration callbacks rather than relying solely on notifications.
 
-Inspection of the loaded system implementation, using a separate probe and copied code bytes, showed that `currentMode` reads a process-local cache. It calls `CA::Display::Display::update()` only when an internal dirty flag is set. The refresh implementation reads display-server data, unpacks mode information, replaces the cached ModeSet and current mode, and sends KVO notifications. No direct mode-setting call was found in that function; indirect provider and MIG paths were not exhaustively audited. Internal field offsets and flags are implementation details, not an ABI contract used by the app.
+Inspecting the loaded system binary confirmed that `currentMode` reads a process-local cache and only invokes `CA::Display::Display::update()` when an internal dirty flag is set. `update()` fetches display-server data, unpacks mode tables, swaps the cached `ModeSet` and current mode, and posts KVO notifications. No direct mode-setting call appeared inside that function (indirect provider and MIG paths were not exhaustively audited). Internal struct offsets and flags are implementation details, not an ABI FuyaoColorLock relies on.
 
-The bridge now validates and calls `update` before every native snapshot, confirmation readback and write preflight. A missing method or unsupported signature rejects the native snapshot instead of presenting cached values as fresh. Cache refresh does not request a display mode change. Objective-C mock regressions reproduce a stale current mode and mode list, confirm refresh on repeated reads, and reject missing or invalid refresh methods before getters run. They never call a real display setter.
+FuyaoColorLock's bridge now validates and calls `update` before every native snapshot, confirmation readback, and write preflight. If `update` is missing or its signature mismatches, the native snapshot is rejected rather than returning stale cached values. Calling `update` never changes the display mode. Objective-C mock tests cover stale current/available caches, repeated refreshes, and rejecting missing or invalid `update` signatures before any getter runs, without touching a real display setter.
 
-This establishes the cached-getter behavior and the omitted refresh step. The running GUI process's private cache was not inspected directly, so this evidence does not prove that caching was the sole cause of a particular failed recovery. Physical application and wake-cycle acceptance remain separate from cache-refresh validation.
+Note that the running GUI process's internal cache was not inspected directly, so this confirms the caching mechanism and the missing refresh step without claiming it was the sole cause of any specific past recovery failure. Physical switching and sleep/wake acceptance remain separate from cache-refresh verification.
 
-## Independent implementation
+## Independent Implementation
 
-`CoreDisplayModes.swift` resolves the system class dynamically, checks the ABI and reads native mode objects. It does not distribute BetterDisplay code or require that application at runtime.
+`CoreDisplayModes.swift` resolves `CADisplay` dynamically, validates the runtime ABI, and reads native mode objects. It contains no BetterDisplay code and does not need BetterDisplay installed.
 
-Before a write, the app checks the stable display identity, expected current mode and a fresh available-mode list. Only a unique compatible mode object is passed to the setter. Missing capabilities, reused identifiers and stale selections are rejected. Native mode changes and EDID installation share one mutation gate.
+Before calling the setter, the app checks stable display identity, expected current mode, and a freshly refreshed list of compatible modes, passing only a uniquely matched native mode object. Missing capabilities, reused CG IDs, and stale targets are rejected. Native mode changes and EDID installation share a single mutation gate.
 
-After a request, two complete matching reads 0.5 seconds apart are required for system confirmation, within a six-second window. Later drift or disconnection invalidates the confirmation. This is system readback, not a measurement of the HDMI signal or panel gamut.
+After a request, two complete matching reads 0.5 seconds apart within a 6-second window are required for system confirmation; any later drift or disconnect clears that confirmation. System readback confirms what macOS reports, not the physical HDMI signal or panel gamut.
 
-Private API behavior can change across macOS versions. Unsupported encodings remain view-only. Physical switching, visual behavior and HDMI RGB Full Range acceptance are pending user testing. The ignored `build/research/` folder retains local analysis output; research binaries and extraction tools are excluded from the app and Git history.
+Private APIs can change across macOS updates; unsupported encodings automatically drop back to read-only. Physical mode switching, visual checks, and HDMI RGB Full verification are left to manual testing. Local analysis outputs stay in the Git-ignored `build/research/` directory and are excluded from the app bundle and repository history.

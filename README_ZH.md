@@ -1,175 +1,81 @@
-<p align="center">
-  <a href="README.md">English</a> | 简体中文
-</p>
+<p align="center"><a href="README.md">English</a> · 简体中文</p>
 
 <h1 align="center">Fuyao Color Lock</h1>
 
 <p align="center">
-  原生 macOS 菜单栏工具，用于查看和设置外接显示器连接格式。
+  原生 macOS 菜单栏工具，用来查看和切换外接显示器的连接格式。
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?logo=macos" alt="macOS 13.0 或更高">
+  <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?logo=macos" alt="macOS 13.0+">
   <img src="https://img.shields.io/badge/version-1.0-4F6B00" alt="版本 1.0">
-  <img src="https://img.shields.io/badge/Swift-6-FA7343?logo=swift&logoColor=white" alt="Swift 6">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="GNU Affero General Public License v3.0"></a>
+  <img src="https://img.shields.io/badge/Swift-6-FA7343?logo=swift&amp;logoColor=white" alt="Swift 6">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0"></a>
 </p>
 
-Fuyao Color Lock 读取系统当前连接模式，并通过原生显示 API 请求切换支持的格式。面板将实时模式、驱动公布的能力和 macOS 历史配置记录分开展示。
+Fuyao Color Lock 读取 macOS 上外接显示器的实时连接模式，并通过系统原生显示 API 切换支持的色彩格式，不需要安装 BetterDisplay。弹出面板把当前实时模式、驱动上报的能力表和 macOS WindowServer 历史记录分开展示，方便区分真正生效的状态。
 
-**只有与当前分辨率、刷新率、HDR 和 VRR 状态兼容的原生模式可以应用。** 其他模式保持只读。操作成功必须经过重复系统回读确认，这不等同于对 HDMI 输出或面板色域的独立测量。应用不修改 ICC 描述文件；只有明确开启该显示器的模式锁定后，才会自动恢复目标。
+只有与当前分辨率、刷新率、HDR 和 VRR 状态一致的原生模式可以切换，其余项目只读展示。切换成功以系统连续两次回读一致为准，代表系统层面确认，不等同于对 HDMI 物理信号或面板色域的实测。应用不修改 ICC 描述文件，也只会在你明确开启某台显示器的模式锁定时才自动恢复格式。
 
 ## 功能
 
-- 原生弹出面板，固定画布并在内部滚动。不同显示器的模式数量不会改变面板高度。
-- 在某台外接显示器上打开菜单栏图标，会自动展示该屏参数；需要查看其他显示器时，可使用次要切换菜单，不改变显示模式。
-- 分别展示显示时序、macOS 记录和驱动能力；缺失或冲突的信息明确提示。
-- 通过 `CADisplay` 显式切换连接格式，使用原生 64 位模式 ID，并回读确认；不需要安装 BetterDisplay。
-- 每台显示器独立开启模式锁定。显示器变化、唤醒和定期检查时，可在不改变当前时序的前提下恢复已保存格式；未开启锁定的显示器仍只读刷新。
-- 提供简体中文和英语资源，沿用系统外观与原生控件。
-- 原生“RGB 优先”分组，提供 EDID 改写预览、导出、管理员授权安装和原文件恢复；安装后需手动重新连接并验证输出。
+- **跟屏定位的菜单栏面板**：在哪台外接显示器上点菜单栏图标，就自动展示那台屏幕的信息；面板固定外框、内部滚动。想看别的屏幕时，用右上角“其他显示器”切换，不会改任何显示设置。
+- **原生切换连接格式**：通过 QuartzCore 的 `CADisplay` 和完整 64 位模式 ID 切换兼容格式（例如从 YCbCr 或 RGB Limited 切到 RGB Full），并做回读确认。
+- **按屏独立锁定**：开启后在唤醒、重连或格式漂移时自动恢复已保存目标（前提是时序仍兼容）；未锁定的显示器在刷新时严格只读。
+- **可选“优先使用 RGB”EDID 覆盖**：支持改写预览、导出 plist、通过 macOS 管理员授权安装（自动备份原文件）以及一键还原。
+- **零第三方依赖**：全部基于 AppKit、SwiftUI、CoreGraphics、IORegistry、QuartzCore 与 ServiceManagement 实现，内置简体中文和英语。
 
-## 环境要求和构建
+## 环境要求与构建
 
-需要 Apple Silicon、macOS 13.0 或更高，以及通过 `xcode-select` 或 `DEVELOPER_DIR` 选择的 Xcode 工具链。原生应用不依赖第三方组件，也不需要 Python；只有可选命令行 EDID 工具及其测试需要 Python 3。
-
-在当前仓库内执行：
+需要 Apple Silicon Mac、macOS 13.0 及以上，以及通过 `xcode-select` 或 `DEVELOPER_DIR` 指定好的 Xcode 工具链。原生应用不依赖 Python，只有可选的命令行 EDID 脚本及其测试需要 Python 3。
 
 ```bash
 scripts/build-app.sh
 open build/FuyaoColorLock.app
 ```
 
-脚本通过 `xcrun` 使用当前选择的 SDK（已用 macOS 27.2 和 Swift 6.4.2 验证），生成经过优化的 arm64 应用，包含本地化资源，并在验证 ad hoc 签名后替换旧构建。可用时采用 macOS 26 和 27 原生控件，同时保留 macOS 13 回退。应用未公证。此次构建序号为 6，营销版本保持 1.0。
+`scripts/build-app.sh` 通过 `xcrun` 调用当前 SDK（已用 macOS SDK 27.2 与 Swift 6.4.2 验证），构建优化后的 `arm64` 应用（版本 `1.0`，构建号 `7`），校验 ad hoc 签名通过后才会替换旧包。应用未公证。较新 macOS 会启用原生玻璃控件，macOS 13 自动回退到兼容控件。
 
-## 如何理解面板
+## 快速上手
 
-在想查看的显示器上点击菜单栏图标，每次打开都会按系统显示器 ID 自动匹配该屏。需要查看其他显示器时，使用右上角双屏图标的“**其他显示器**”菜单。本次打开期间的手动选择会保留，下次重新打开时再跟随来源屏幕。
-
-来源无法唯一匹配时，包括镜像显示或不支持的内置屏，面板会提示选择，不默认展示无关显示器。选择显示器只改变展示对象。
-
-| 信息 | 含义 |
-| --- | --- |
-| 色彩模式 | 原生系统当前模式，包括时序、格式、范围、位深和系统报告的色域。 |
-| macOS 记录 | WindowServer 保存的字段，可能缺失、过期或冲突，不是实时测量。 |
-| 切换模式 | 其他兼容格式在设置通道可用时提供“应用”。当前格式只在摘要显示一次，其他时序和仅来自驱动表的条目仍只读展示。 |
-| 历史目标 | 旧版保存、无法可靠还原的数字 ID。驱动 ID 可能改变，不能据此猜测当时的颜色格式。 |
-| 刷新 | 重新读取当前状态并检查已开启的锁定；只有明确开启的锁定可以恢复其目标模式。 |
-
-点击兼容模式旁的“应用”。链路重新协商期间屏幕可能短暂变黑。面板会先显示等待，重复回读确认后才报告成功，否则明确标记未确认。无法应用的选项不可点击；清除历史偏好不会修改显示器。无法读取的当前时序和未解码色度不会被猜测成已知值。
-
-## 模式锁定
-
-面板顺序为“**色彩模式切换与锁定 → 安装配置 → 应用设置与关于**”。锁定开关位于第一部分，与实时连接信息和模式选项放在一起。
-
-1. 先应用需要的兼容模式，确认系统回读一致。
-2. 打开“**锁定色彩模式**”。模式匹配时，上方摘要就是锁定目标；不匹配或等待时，可展开“**锁定目标**”查看。每台显示器独立锁定，默认关闭；旧数字 ID 偏好不会被自动转换为已开启的锁。
-3. 保持应用运行。唤醒、重新连接或检测到模式变化后，应用按保存的参数重新查找唯一匹配的原生模式，在时序兼容时恢复并回读验证。重连后驱动模式 ID 改变，不会改变保存的目标。
-4. 锁定期间手动应用其他模式，确认成功后会更新锁定目标。关闭开关即停止自动恢复，不会因此切换当前模式。需要登录后恢复监测时，可在“**应用设置**”中开启“**登录时启动**”。
-
-分辨率、刷新率、HDR 或 VRR 状态不兼容时暂停恢复，不强行拉回旧时序。信息缺失、显示器断开或休眠时显示等待或不可用。恢复失败后分别等待 5 秒、15 秒重试，连续三次失败后暂停；同一连续恢复周期内，自动设置请求还受每 60 秒最多三次的限制。确认从睡眠、会话不可用或显示器断开状态恢复后，会开始新的有界自动恢复周期。目录读取失败或本应用切换模式期间的暂时断开不会重开预算。手动切换未确认造成的暂停仍保留，直到主动重试或调整锁定。先核对实时模式，再点击锁定区域的“**重试**”。开关打开表示启用了偏好，旁边的状态才说明当前系统模式是否与目标一致。
-
-重新亮屏后，“等待显示器和会话就绪…”是临时就绪状态。应用会核对实际显示器电源及会话状态，不只依赖单条唤醒通知，并在有限时间内复查驱动是否准备好。通知漏发或乱序不应让锁定永久停在休眠状态；未知读数不能作为写入依据，保存目标的时序约束也不会被放宽。
-
-存在已开启的锁时，应用每秒轻量检查对应连接及显示器拓扑，长时间停留在锁屏界面后仍会继续检查；原生显示器变化事件也会触发读取。完整 EDID 和驱动目录保持每 20 秒或检测到变化时刷新，连续事件不会推迟已经安排的恢复。实际完成时间仍取决于系统就绪、失败退避和回读确认。
-
-## 可选 EDID override
-
-色彩模式下方的“**安装配置**”提供“**优先使用 RGB**”操作：
-
-- **导出**：位于“**配置详情**”中，保存 plist，不修改系统；同一展开区还包含改写计数和文件位置。
-- **安装**：展示改写内容，确认后调用 macOS 管理员授权；保留已有 plist 其他字段，先备份原文件，再安装修改后的 EDID。
-- **恢复**：按原字节恢复备份；原先不存在 override 时移除此应用安装的文件。检测到外部改动时停止恢复，避免覆盖它们。
-
-override 按厂商和产品 ID 生效，可能同时影响多台同型号显示器。应用将文件安装状态与实际输出分开展示。安装或恢复后需重新连接，Full RGB 仍须硬件验证。这是系统级覆盖配置，不会写入显示器 EEPROM。
-
-可选命令行工具只生成文件：
+1. **切换格式**：在目标外接屏幕上点开菜单栏图标，核对“色彩模式”，在“切换模式”里点目标格式旁的“应用”。屏幕可能会黑一两秒，等提示“系统回读已确认。”即可。
+2. **开启锁定**：确认当前模式无误后，打开该屏的“锁定色彩模式”并保持应用运行（需要开机自启可在“应用设置”里打开“登录时启动”）。关闭开关只会停掉自动恢复，不会改动当前显示模式。
+3. **可选 EDID 覆盖**：在“安装配置”里用“优先使用 RGB”导出预览、备份并安装，或恢复原文件；安装和恢复后都需要重新插拔显示器。也可以用命令行只生成文件、不直接安装：
 
 ```bash
 python3 scripts/patch-edid.py --name "你的显示器名称" --outdir build/edid-override
 ```
 
-命令只生成文件并打印安装说明，不执行安装。显示器不可用或 EDID 校验失败时，脚本直接报错，不生成改写结果。检查产物后再按输出执行需要管理员权限的安装命令；目标位置已有 override 时应先备份。安装后重新连接显示器。回滚时恢复原备份，或仅删除此次新安装的 override，再重新连接。
+面板各项字段含义、模式锁定的唤醒与退避逻辑、EDID 改写范围以及手动核验命令（`log show`、`system_profiler`、显示器 OSD、`plutil -lint`），见[使用与验证指南](docs/GUIDE_ZH.md)。
 
-改写会清除 CTA YCbCr 4:4:4 和 4:2:2 标志，并移除 CTA YCbCr 4:2:0 视频及能力映射数据块，保留其他扩展和详细时序。它**不能指定**某个位深、Full Range、SDR、HDR、sRGB 或 P3。驱动行为及未被改写的其他声明仍可能影响链路协商，实际结果需要在连接的显示器上确认。
+## 架构与仓库结构
 
-“**应用设置**”和“**关于**”位于安装配置之后。登录启动使用系统服务，“关于”打开 macOS 标准面板，展示应用实际版本及版权信息。
+界面由 AppKit `NSPopover` 承载 SwiftUI 内容。CoreGraphics 枚举显示器，IORegistry 提供时序表和 EDID，SkyLight 与 CoreDisplay 关联 framebuffer 和历史记录，QuartzCore 私有 `CADisplay` / `CADisplayMode` 负责实时读取和切换。每次操作前都会校验运行时 ABI 并刷新原生模式列表，不支持的接口保持只读。
 
-## 手动验证修改是否成功
+| 路径 | 说明 |
+| --- | --- |
+| `Sources/FuyaoColorLock/` | 显示器目录、原生模式桥接、模式锁定、EDID 改写、设置与界面 |
+| `Resources/` | `Info.plist` 与中英文本地化文案 |
+| `scripts/build-app.sh` | 本地优化构建 `arm64` 应用并校验 ad hoc 签名 |
+| `scripts/test.sh` | 全部离线回归测试入口 |
+| `scripts/patch-edid.py` | 可选的命令行 EDID override 生成工具 |
+| `Tests/` | Swift 与 Python 离线回归用例及样本 |
+| `docs/` | 使用指南、私有 API 调研依据与验证报告 |
 
-### 应用格式后查看实时模式
+## 相关文档
 
-1. 在目标显示器上打开菜单栏图标，核对顶部显示器名称。修改前记下“**色彩模式**”摘要，便于需要时重新选择原来的兼容模式。
-2. 在“**切换模式**”中应用列表提供的 RGB Full 格式。核对格式行是否为 `RGB Full`，再查看下方的位深、HDR 和色域，例如 `8-bit · SDR · sRGB`；仅看到 `sRGB` 不能证明编码和范围。兼容模式行共用摘要中的时序，分辨率、刷新率、HDR 和 VRR 状态应保持不变。
-3. 等待数秒，查看是否显示“**系统回读已确认。**”应用要求两次间隔 0.5 秒的完整回读一致，验证窗口为六秒。“尚未确认”不能视为成功。
-4. 点击右上角的“**刷新**”箭头图标或按 **⌘R**，展开“**显示器详情**”核对“**读取时间**”是否更新，再检查“色彩模式”仍与目标一致。如果显示 `YCbCr` 或 `RGB Limited`，则当前系统模式没有达到 RGB Full 目标；实时模式不可用时，结果仍属未验证。
-5. 如需检查重新协商后是否保留，睡眠唤醒或重新插拔 HDMI 线后再读一次。针对锁屏场景，应等屏幕实际熄灭，再亮屏解锁，并等待就绪状态结束。锁定关闭时，检查 macOS 自行保留的结果；锁定开启时，还要核对“锁定目标”和锁定状态，恢复后实时模式必须与目标一致。模式始终没变，只说明保持一致，并未验证自动恢复路径。要观察没有自动纠正的协商结果，先关闭锁定。
+- [使用与验证指南](docs/GUIDE_ZH.md)（[English](docs/GUIDE.md)）——面板解读、模式锁定规则、EDID 覆盖说明及手动核验步骤
+- [原生显示模式实现依据](docs/PRIVATE_DISPLAY_API_ZH.md)（[English](docs/PRIVATE_DISPLAY_API.md)）——`CADisplay` 静态与运行时证据、缓存刷新和安全校验
+- [验证与验收](docs/VALIDATION_ZH.md)（[English](docs/VALIDATION.md)）——已完成的自动检查、实现复核与人工验收清单
 
-若亮屏后仍停在等待状态，可用以下只读命令查看应用最近的生命周期和恢复记录。日志只记录状态变化及结果，不包含显示器名称、UUID 或 EDID 内容：
+## 隐私与许可
 
-```bash
-/usr/bin/log show --last 10m --info --style compact \
-  --predicate 'process == "FuyaoColorLock" AND subsystem == "ing.fuyaoskyrocket.FuyaoColorLock" AND category == "ModeLock"'
-```
+所有显示器信息与偏好只保存在本机，不上传任何设备标识。EDID 导出和安装只响应你的明确操作，管理员授权由 macOS 处理，原文件备份放在 override 目录旁的 `.FuyaoColorLock` 里。
 
-关注睡眠及唤醒提示、就绪变化、恢复确认和暂停记录。没有输出可能表示该时间段没有相关事件，或运行的仍是旧版。此命令不改变显示设置，无需清理。
+项目遵循 [AGPL-3.0](LICENSE)（`AGPL-3.0-only`）开源许可。
 
-驱动模式列表和“macOS 记录”仅供参考，不能代替当前模式判断。“当前模式”标签表示系统报告的状态，不是物理信号测量。
-
-### 在应用之外交叉查看
-
-- **macOS 系统信息**：按住 Option 键打开苹果菜单，选择“**系统信息**”，进入“**图形卡/显示器**”。核对目标显示器及其报告的分辨率；提供刷新率等字段时，再与目标比较。也可在终端运行下面的命令读取报告。该报告适合核对显示器和时序，但其中的 `RGB` 帧缓冲格式或颜色深度不能证明 HDMI 编码及 Full Range。[Apple 系统信息指南](https://support.apple.com/guide/system-information/system-information-syspr35536/mac)
-
-  ```bash
-  system_profiler SPDisplaysDataType
-  ```
-
-  预期得到显示器报告；缺少显示器或相关字段时，不能用此报告验证该项。命令只读，无需清理。
-
-- **显示器自身菜单（OSD）**：打开当前 HDMI 输入对应的“信息”或“输入信号”页面。如果显示器会报告收到的信号编码和量化范围，核对是否为 `RGB` 和 `Full`。名为 RGB、Full 或 sRGB 的输入设置、画面预设不等于实际接收信号的测量结果。各型号菜单和字段不同，没有范围信息时，硬件结果仍标为未验证。
-- **画面辅助检查**：在目标屏幕查看灰阶渐变及近黑、近白细节，例如使用 [EIZO 显示器测试](https://www.eizo.com/library/basics/eizo-monitor-test/)。保持画面设置一致，观察暗部、亮部细节是否丢失，以及色调是否出现异常变化。目视检查可发现问题，但画面正常不能单独证明 RGB Full；Gamma、HDR 和显示器处理也会影响结果。
-
-### 单独检查 EDID 安装
-
-1. 在“**安装配置**”中确认出现“**已安装，重新连接显示器后加载。**”，展开“**配置详情**”并复制“**文件位置**”，不手填厂商和产品 ID。
-2. 可在访达中通过“**前往 > 前往文件夹…**”（**⇧⌘G**）查看该文件，也可在终端校验。将引号内的占位路径替换为刚复制的路径：
-
-   ```bash
-   plutil -lint "/paste/the/path/from/File location"
-   ```
-
-   输出 `OK` 仅表示安装文件是合法 plist，不能证明 macOS 已加载其中的 EDID，更不能证明正在输出 RGB Full。文件不存在、权限错误或解析失败时，应先处理该问题，不能将文件检查记为通过。此命令只读，无需清理。
-3. 重新插拔 HDMI 线，打开应用并点击“刷新”，再按前述步骤查看实时模式和 OSD。如果文件已安装，但实时模式仍是 YCbCr 或 Limited，就不能认为 RGB Full 目标已经达成；仅安装 override 不足以确认生效。
-4. 要撤销由应用管理的 override，点击“**恢复…**”，然后重新连接并刷新。它会恢复原文件，或在原先无 override 时删除本应用安装的文件，不会自动恢复此前选择的原生连接模式。若外部修改导致恢复被阻止，应先检查差异，不要直接删除文件。
-
-## 架构和验证
-
-SwiftUI 面板由 AppKit `NSPopover` 承载。CoreGraphics 枚举显示器，IORegistry 提供时序表和 EDID；SkyLight 和 CoreDisplay 用于关联显示器、framebuffer 和保存记录。QuartzCore 私有 `CADisplay` 和 `CADisplayMode` 提供实时模式及设置通道。每次请求前检查运行时 ABI 并重新枚举模式；不支持的 API 保持只读。实现依据见[复核记录](docs/PRIVATE_DISPLAY_API_ZH.md)。
-
-```text
-Sources/FuyaoColorLock/   目录、状态、设置和原生面板
-Resources/               Bundle 元数据和本地化文本
-scripts/build-app.sh      本地优化构建和打包
-scripts/test-models.sh    显示器模型离线回归测试
-scripts/test.sh           全部离线回归检查
-scripts/patch-edid.py     可选 EDID override 生成工具
-Tests/                   离线回归数据和断言
-```
-
-验证结果和剩余人工验收步骤见 [VALIDATION_ZH.md](docs/VALIDATION_ZH.md)。
-
-## 隐私
-
-显示器信息和偏好只保留在本机。应用读取 IORegistry、CoreGraphics 和保存的 WindowServer 记录，不发送显示器标识。EDID 导出和安装仅响应明确操作，管理员凭据由 macOS 处理。原文件备份保存在 override 目录下的 `.FuyaoColorLock` 中，用于恢复。
-
-## 许可证
-
-本项目采用 [GNU Affero General Public License v3.0](LICENSE)（`AGPL-3.0-only`）许可证。
-
----
+## AI 辅助开发
 
 本项目在开发过程中使用生成式 AI 协助编码。
 
-<a href="https://github.com/fenxer/llm-things/blob/main/stickers/vibe-pr.svg">
-  <img src="https://github.com/fenxer/llm-things/blob/main/stickers/vibe-pr.svg" alt="Vibe PR" width="220">
-</a>
+[![Vibe PR](https://raw.githubusercontent.com/fenxer/llm-things/main/stickers/vibe-pr.svg)](https://github.com/fenxer/llm-things/blob/main/stickers/vibe-pr.svg)
