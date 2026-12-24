@@ -36,7 +36,7 @@ open build/FuyaoColorLock.app
 
 `scripts/build-app.sh` 通过 `xcrun` 调用当前 SDK（已用 macOS SDK 27.2 与 Swift 6.4.2 验证），构建优化后的 `arm64` 应用（版本 `27`），校验 ad hoc 签名通过后才会替换旧包。应用未公证。较新 macOS 会启用原生玻璃控件，macOS 13 自动回退到兼容控件。
 
-默认构建正式渠道。运行 `FUYAO_BUILD_PHASE=beta scripts/build-app.sh` 可用相同的优化配置生成 `build/FuyaoColorLock Beta.app`。Beta 的包名以 `.beta` 结尾，构建号在 Build Train 后加 9。
+默认构建正式渠道。运行 `FUYAO_BUILD_PHASE=beta scripts/build-app.sh` 可生成支持调试的 `build/FuyaoColorLock Beta.app`，并在同一目录保留对应的 `.dSYM` 符号包。Beta 保留 Swift 的 `DEBUG` 编译条件。Beta 的包名以 `.beta` 结尾，构建号在 Build Train 后加 9。
 
 ## 快速上手
 
@@ -58,7 +58,7 @@ python3 scripts/patch-edid.py --name "你的显示器名称" --outdir build/edid
 | --- | --- |
 | `Sources/FuyaoColorLock/` | 显示器目录、原生模式桥接、模式锁定、EDID 改写、设置与界面 |
 | `Resources/` | `Info.plist` 与中英文本地化文案 |
-| `scripts/build-app.sh` | 本地优化构建 `arm64` 应用并校验 ad hoc 签名 |
+| `scripts/build-app.sh` | 本地构建 `arm64` Beta 与正式版应用并校验 ad hoc 签名 |
 | `scripts/test.sh` | 全部离线回归测试入口 |
 | `scripts/patch-edid.py` | 可选的命令行 EDID override 生成工具 |
 | `Tests/` | Swift 与 Python 离线回归用例及样本 |

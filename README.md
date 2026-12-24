@@ -36,7 +36,7 @@ open build/FuyaoColorLock.app
 
 `scripts/build-app.sh` resolves the active SDK through `xcrun` (verified with macOS SDK 27.2 and Swift 6.4.2), builds an optimized `arm64` bundle (version `27`), and verifies its ad hoc signature before replacing the previous build. The app is not notarized. Newer macOS releases use native glass controls where available, falling back cleanly on macOS 13.
 
-For the same optimized build with a separate identity, run `FUYAO_BUILD_PHASE=beta scripts/build-app.sh`. The output is `build/FuyaoColorLock Beta.app`. The Beta identifier ends in `.beta` and the build number includes a 9 after its train. The release channel is the default.
+For a debuggable build with a separate identity, run `FUYAO_BUILD_PHASE=beta scripts/build-app.sh`. The output is `build/FuyaoColorLock Beta.app` with a matching `.dSYM` beside it. Beta retains debug symbols and the Swift `DEBUG` flag. The Beta identifier ends in `.beta` and the build number includes a 9 after its train. The release channel is the default.
 
 ## Quick Usage
 
@@ -58,7 +58,7 @@ SwiftUI renders the popover inside an AppKit `NSPopover`. CoreGraphics enumerate
 | --- | --- |
 | `Sources/FuyaoColorLock/` | Display catalog, native mode bridge, mode lock, EDID patching, settings, and UI |
 | `Resources/` | `Info.plist` and English / Simplified Chinese localization strings |
-| `scripts/build-app.sh` | Optimized local `arm64` app build and ad hoc signing check |
+| `scripts/build-app.sh` | Local `arm64` Beta and release builds with ad hoc signing checks |
 | `scripts/test.sh` | Full offline regression test runner |
 | `scripts/patch-edid.py` | Optional CLI tool to generate an EDID override plist |
 | `Tests/` | Offline Swift and Python regression fixtures and tests |
