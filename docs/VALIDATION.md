@@ -2,7 +2,9 @@
 
 # Validation and Acceptance
 
-Target build: Apple Silicon, macOS 13.0+, version `1.0` (build `7`), built with macOS SDK 27.2 and Swift 6.4.2.
+Version `27` uses the same optimized build for Beta and release. Verify the bundle identifier, display name, `FuyaoBuildTrain`, numeric `CFBundleVersion`, signature, and deployment floor in both packages.
+
+The checks below refer to the previous Apple Silicon build, version `1.0` (build `7`), targeting macOS 13.0+ with macOS SDK 27.2 and Swift 6.4.2.
 
 ## Completed Automated and Read-Only Checks
 

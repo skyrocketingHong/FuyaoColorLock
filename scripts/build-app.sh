@@ -4,11 +4,17 @@
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
-APP="$ROOT/build/FuyaoColorLock.app"
+APP_NAME=FuyaoColorLock
+case "${FUYAO_BUILD_PHASE:-release}" in
+  beta) APP_NAME+=" Beta" ;;
+  release) ;;
+  *) echo "Expected FUYAO_BUILD_PHASE=beta or release" >&2; exit 2 ;;
+esac
+APP="$ROOT/build/$APP_NAME.app"
 mkdir -p "$ROOT/build"
 STAGING="$(mktemp -d "$ROOT/build/.app-build.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
-STAGED_APP="$STAGING/FuyaoColorLock.app"
+STAGED_APP="$STAGING/$APP_NAME.app"
 CONTENTS="$STAGED_APP/Contents"
 mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 
@@ -29,6 +35,7 @@ APP_MIN_SYSTEM="$("$PLUTIL" -extract LSMinimumSystemVersion raw "$ROOT/Resources
   -o "$CONTENTS/MacOS/FuyaoColorLock"
 
 cp "$ROOT/Resources/Info.plist" "$CONTENTS/Info.plist"
+python3 "$ROOT/scripts/stamp-build.py" "$CONTENTS/Info.plist"
 "$PLUTIL" -insert DTSDKName -string "macosx$APP_SDK_VERSION" "$CONTENTS/Info.plist"
 "$PLUTIL" -lint "$CONTENTS/Info.plist" >/dev/null
 for localization in "$ROOT"/Resources/*.lproj(N); do

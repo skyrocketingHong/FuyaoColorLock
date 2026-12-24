@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?logo=macos" alt="macOS 13.0+">
-  <img src="https://img.shields.io/badge/version-1.0-4F6B00" alt="版本 1.0">
+  <img src="https://img.shields.io/badge/version-27-4F6B00" alt="版本 27">
   <img src="https://img.shields.io/badge/Swift-6-FA7343?logo=swift&amp;logoColor=white" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0"></a>
 </p>
@@ -27,14 +27,16 @@ Fuyao Color Lock 读取 macOS 上外接显示器的实时连接模式，并通�
 
 ## 环境要求与构建
 
-需要 Apple Silicon Mac、macOS 13.0 及以上，以及通过 `xcode-select` 或 `DEVELOPER_DIR` 指定好的 Xcode 工具链。原生应用不依赖 Python，只有可选的命令行 EDID 脚本及其测试需要 Python 3。
+需要 Apple Silicon Mac、macOS 13.0 及以上，以及通过 `xcode-select` 或 `DEVELOPER_DIR` 指定好的 Xcode 工具链。打包时写入版本信息和运行可选的 EDID 脚本需要 Python 3，应用运行时不依赖 Python。
 
 ```bash
 scripts/build-app.sh
 open build/FuyaoColorLock.app
 ```
 
-`scripts/build-app.sh` 通过 `xcrun` 调用当前 SDK（已用 macOS SDK 27.2 与 Swift 6.4.2 验证），构建优化后的 `arm64` 应用（版本 `1.0`，构建号 `7`），校验 ad hoc 签名通过后才会替换旧包。应用未公证。较新 macOS 会启用原生玻璃控件，macOS 13 自动回退到兼容控件。
+`scripts/build-app.sh` 通过 `xcrun` 调用当前 SDK（已用 macOS SDK 27.2 与 Swift 6.4.2 验证），构建优化后的 `arm64` 应用（版本 `27`），校验 ad hoc 签名通过后才会替换旧包。应用未公证。较新 macOS 会启用原生玻璃控件，macOS 13 自动回退到兼容控件。
+
+默认构建正式渠道。运行 `FUYAO_BUILD_PHASE=beta scripts/build-app.sh` 可用相同的优化配置生成 `build/FuyaoColorLock Beta.app`。Beta 的包名以 `.beta` 结尾，构建号在 Build Train 后加 9。
 
 ## 快速上手
 

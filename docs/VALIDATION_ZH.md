@@ -2,7 +2,9 @@
 
 # 验证与验收
 
-目标构建：Apple Silicon，macOS 13.0 及以上，版本 `1.0`（构建号 `7`），使用 macOS SDK 27.2 与 Swift 6.4.2。
+版本 `27` 的 Beta 与正式版共用优化编译配置。两种应用包均需核对包名、显示名称、`FuyaoBuildTrain`、数字版 `CFBundleVersion`、签名和最低系统版本。
+
+下列验证记录对应此前的 Apple Silicon 版本 `1.0`（构建号 `7`），最低支持 macOS 13.0，使用 macOS SDK 27.2 与 Swift 6.4.2。
 
 ## 已完成的自动化与只读检查
 

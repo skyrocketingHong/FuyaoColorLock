@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?logo=macos" alt="macOS 13.0+">
-  <img src="https://img.shields.io/badge/version-1.0-4F6B00" alt="Version 1.0">
+  <img src="https://img.shields.io/badge/version-27-4F6B00" alt="Version 27">
   <img src="https://img.shields.io/badge/Swift-6-FA7343?logo=swift&amp;logoColor=white" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0"></a>
 </p>
@@ -27,14 +27,16 @@ Only native modes that match your current resolution, refresh rate, HDR, and VRR
 
 ## Prerequisites and Build
 
-Requires Apple Silicon, macOS 13.0 or later, and an Xcode toolchain selected via `xcode-select` or `DEVELOPER_DIR`. Python 3 is only needed if you use the optional command-line EDID script and its tests.
+Requires Apple Silicon, macOS 13.0 or later, and an Xcode toolchain selected via `xcode-select` or `DEVELOPER_DIR`. Python 3 stamps the build metadata and runs the optional EDID script. The app itself has no Python dependency.
 
 ```bash
 scripts/build-app.sh
 open build/FuyaoColorLock.app
 ```
 
-`scripts/build-app.sh` resolves the active SDK through `xcrun` (verified with macOS SDK 27.2 and Swift 6.4.2), builds an optimized `arm64` bundle (`version 1.0`, build `7`), and verifies its ad hoc signature before replacing the previous build. The app is not notarized. Newer macOS releases use native glass controls where available, falling back cleanly on macOS 13.
+`scripts/build-app.sh` resolves the active SDK through `xcrun` (verified with macOS SDK 27.2 and Swift 6.4.2), builds an optimized `arm64` bundle (version `27`), and verifies its ad hoc signature before replacing the previous build. The app is not notarized. Newer macOS releases use native glass controls where available, falling back cleanly on macOS 13.
+
+For the same optimized build with a separate identity, run `FUYAO_BUILD_PHASE=beta scripts/build-app.sh`. The output is `build/FuyaoColorLock Beta.app`. The Beta identifier ends in `.beta` and the build number includes a 9 after its train. The release channel is the default.
 
 ## Quick Usage
 

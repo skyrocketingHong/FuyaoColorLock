@@ -108,10 +108,17 @@ private struct AboutInformation: View {
         }
     }
 
-    private var version: String {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let version = info["CFBundleShortVersionString"] as? String ?? String(localized: "Unavailable")
-        let build = info["CFBundleVersion"] as? String ?? String(localized: "Unavailable")
-        return "\(version) (\(build))"
+    private var version: String { "\(Bundle.main.marketingVersion) (\(Bundle.main.buildNumber))" }
+}
+
+extension Bundle {
+    var marketingVersion: String {
+        let raw = infoDictionary?["CFBundleShortVersionString"] as? String ?? String(localized: "Unavailable")
+        return raw.replacingOccurrences(of: #"(?:\.0){1,2}$"#, with: "", options: .regularExpression)
+    }
+
+    var buildNumber: String {
+        let info = infoDictionary ?? [:]
+        return (info["FuyaoBuildTrain"] ?? info["CFBundleVersion"]) as? String ?? String(localized: "Unavailable")
     }
 }

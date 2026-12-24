@@ -20,7 +20,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             let description = String(localized: "Display connection information")
             button.image = NSImage(systemSymbolName: "display", accessibilityDescription: description)
             button.image?.isTemplate = true
-            button.toolTip = "Fuyao Color Lock · \(description)"
+            button.toolTip = "\(appName) · \(description)"
             button.setAccessibilityLabel(description)
             button.target = self
             button.action = #selector(togglePanel)
@@ -127,11 +127,17 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
 
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Fuyao Color Lock"
+    }
+
     @objc private func showAbout() {
         popover.performClose(nil)
         NSApp.activate(ignoringOtherApps: true)
-        let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Fuyao Color Lock"
-        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: name])
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: appName, .applicationVersion: Bundle.main.marketingVersion,
+            .version: Bundle.main.buildNumber
+        ])
     }
 
     private final class MenuActivation: NSObject {
