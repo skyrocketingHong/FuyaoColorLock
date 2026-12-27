@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?logo=macos" alt="macOS 13.0+">
-  <img src="https://img.shields.io/badge/version-27-4F6B00" alt="Version 27">
+  <img src="https://img.shields.io/badge/version-27.0.1-4F6B00" alt="Version 27.0.1">
   <img src="https://img.shields.io/badge/Swift-6-FA7343?logo=swift&amp;logoColor=white" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0"></a>
 </p>
@@ -34,9 +34,11 @@ scripts/build-app.sh
 open build/FuyaoColorLock.app
 ```
 
-`scripts/build-app.sh` resolves the active SDK through `xcrun` (verified with macOS SDK 27.2 and Swift 6.4.2), builds an optimized `arm64` bundle (version `27`), and verifies its ad hoc signature before replacing the previous build. The app is not notarized. Newer macOS releases use native glass controls where available, falling back cleanly on macOS 13.
+`scripts/build-app.sh` resolves the active SDK through `xcrun` (verified with macOS SDK 27.2 and Swift 6.4.2), builds an optimized `arm64` bundle (version `27.0.1`), and verifies its ad hoc signature before replacing the previous build. The app is not notarized. Newer macOS releases use native glass controls where available, falling back cleanly on macOS 13.
 
 For a debuggable build with a separate identity, run `FUYAO_BUILD_PHASE=beta scripts/build-app.sh`. The output is `build/FuyaoColorLock Beta.app` with a matching `.dSYM` beside it. Beta retains debug symbols and the Swift `DEBUG` flag. The Beta identifier ends in `.beta` and the build number includes a 9 after its train. The release channel is the default.
+
+Run `python3 scripts/stamp-build.py --lint` to preview both channels. Minor versions start at 0 for A and continue through Z to AA. Patches retain the train. Beta keeps the last published version. Before publishing, fetch all release tags and run `python3 scripts/stamp-build.py --release`. If the baseline, train, or counter differs, check the previous release bundle’s `Info.plist`.
 
 ## Quick Usage
 

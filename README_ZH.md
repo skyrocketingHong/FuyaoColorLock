@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-13.0%2B-000000?logo=macos" alt="macOS 13.0+">
-  <img src="https://img.shields.io/badge/version-27-4F6B00" alt="版本 27">
+  <img src="https://img.shields.io/badge/version-27.0.1-4F6B00" alt="版本 27.0.1">
   <img src="https://img.shields.io/badge/Swift-6-FA7343?logo=swift&amp;logoColor=white" alt="Swift 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0"></a>
 </p>
@@ -34,9 +34,11 @@ scripts/build-app.sh
 open build/FuyaoColorLock.app
 ```
 
-`scripts/build-app.sh` 通过 `xcrun` 调用当前 SDK（已用 macOS SDK 27.2 与 Swift 6.4.2 验证），构建优化后的 `arm64` 应用（版本 `27`），校验 ad hoc 签名通过后才会替换旧包。应用未公证。较新 macOS 会启用原生玻璃控件，macOS 13 自动回退到兼容控件。
+`scripts/build-app.sh` 通过 `xcrun` 调用当前 SDK（已用 macOS SDK 27.2 与 Swift 6.4.2 验证），构建优化后的 `arm64` 应用（版本 `27.0.1`），校验 ad hoc 签名通过后才会替换旧包。应用未公证。较新 macOS 会启用原生玻璃控件，macOS 13 自动回退到兼容控件。
 
 默认构建正式渠道。运行 `FUYAO_BUILD_PHASE=beta scripts/build-app.sh` 可生成支持调试的 `build/FuyaoColorLock Beta.app`，并在同一目录保留对应的 `.dSYM` 符号包。Beta 保留 Swift 的 `DEBUG` 编译条件。Beta 的包名以 `.beta` 结尾，构建号在 Build Train 后加 9。
+
+运行 `python3 scripts/stamp-build.py --lint` 可预览两个渠道的版本和构建号。M 从 0 起依次对应 A、B、C，Z 之后是 AA。补丁保留原字母，Beta 沿用上次正式版本。发布前取全正式标签，执行 `python3 scripts/stamp-build.py --release`。基线、字母或计数不符时，先核对上一正式包的 `Info.plist`。
 
 ## 快速上手
 
