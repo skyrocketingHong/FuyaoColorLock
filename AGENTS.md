@@ -35,6 +35,8 @@
 
 ## 版本和发布
 
+- M 从 0 起依次对应 A、B、C 至 Z、AA，P 不换 Train。发布后首批把上次正式版本、完整构建号和数字计数写入 `FuyaoBuildBaseline`，同批复用计数。用 `python3 scripts/stamp-build.py --lint` 预检两渠道，发版前取全正式标签并执行 `--release`，签名后用 `--verify <包内 Info.plist>` 核对实际渠道。
+
 - 项目许可证为 GNU Affero General Public License v3.0（`AGPL-3.0-only`）；根目录 `LICENSE` 保留完整原文，中英文 README 许可声明保持一致。
 - 独立 macOS 应用以 `Resources/Info.plist` 为源。用 `CFBundleShortVersionString` 保存 Y.M.P，`CFBundleVersion` 为每批递增的 Apple 数字编号，`FuyaoBuildBaseline` 按版本、Build Number、平台计数记录发布或迁移基线。新一批更新计数，重建同批或切换渠道不重复计数。
 - 用 `FUYAO_BUILD_PHASE=beta scripts/build-app.sh` 或 `FUYAO_BUILD_PHASE=release scripts/build-app.sh`（默认正式渠道）。两者共用业务源码，Beta 使用 `-Onone -g -D DEBUG`，符号包与应用并列，正式版使用 `-O`。`scripts/stamp-build.py` 在签名前更新暂存 Info.plist 的 `FuyaoBuildTrain`、标识和名称。核验两个包的独立身份、版本、构建号、架构和签名。迁移到新应用时替换品牌、正式包名及基线。

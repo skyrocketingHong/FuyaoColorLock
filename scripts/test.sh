@@ -2,6 +2,8 @@
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
+python3 -B "$ROOT/Tests/test_build_version.py"
+python3 "$ROOT/scripts/stamp-build.py" --lint
 "$ROOT/scripts/test-models.sh"
 "$ROOT/scripts/test-native-modes.sh"
 "$ROOT/scripts/test-display-selection.sh"

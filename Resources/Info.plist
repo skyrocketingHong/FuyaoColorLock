@@ -19,9 +19,9 @@
 	<key>CFBundleShortVersionString</key>
 	<string>27.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>8</string>
+	<string>9</string>
 	<key>FuyaoBuildBaseline</key>
-	<string>27.0.0 1A7 7</string>
+	<string>27.0.0 1A8 8</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>

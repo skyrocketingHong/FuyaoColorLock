@@ -49,6 +49,7 @@ done
 
 "$CODESIGN" --force --sign - "$STAGED_APP"
 "$CODESIGN" --verify --deep --strict "$STAGED_APP"
+python3 "$ROOT/scripts/stamp-build.py" --verify "$CONTENTS/Info.plist"
 
 rm -rf "$APP"
 mv "$STAGED_APP" "$APP"
